@@ -1,418 +1,202 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh">
 <head>
   <meta charset="UTF-8" />
-  <title>语境判别测试</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>词汇学习平台（升级版）</title>
   <style>
-    :root {
-      --bg:#0f172a; --panel:#111827; --muted:#94a3b8; --text:#e5e7eb;
-      --brand:#60a5fa; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --chip:#1f2937;
-      --border:#334155;
-    }
-    html,body { margin:0; padding:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui, -apple-system, Segoe UI, Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;}
-    .container { max-width:920px; margin:40px auto; padding:0 16px;}
-    header { margin-bottom:20px; }
-    h1 { font-size:22px; margin:0 0 8px; }
-    .subtitle { color:var(--muted); font-size:14px; }
-    .panel { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px; }
-    .toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px;}
-    .chip { padding:6px 10px; border-radius:999px; background:var(--chip); border:1px solid var(--border); color:var(--text); font-size:14px;}
-    .chip.badge { background:rgba(96,165,250,0.12); border-color:rgba(96,165,250,0.35); color:#cfe4ff;}
-    .muted { color:var(--muted); font-size:14px; }
-    .word { font-weight:700; color:#cfe4ff; }
-    .list { display:grid; gap:10px; }
-    .item { position:relative; border:1px solid var(--border); background:#0b1220; border-radius:12px; padding:14px 14px 14px 44px; cursor:pointer; transition: border-color .15s, background .15s;}
-    .item:hover { border-color:#41556e; }
-    .item input { position:absolute; left:12px; top:14px; transform:scale(1.2); }
-    .item.correct { border-color:rgba(34,197,94,.7); background:rgba(34,197,94,.07); }
-    .item.incorrect { border-color:rgba(239,68,68,.7); background:rgba(239,68,68,.06); }
-    .exp { margin-top:6px; font-size:13px; color:#b7c4d6; }
-    .exp strong { color:#e6f7ef; }
-    .controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:16px;}
-    button { padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:#0b1324; color:var(--text); cursor:pointer; }
-    button.primary { background:linear-gradient(180deg, #2b62ff 0%, #1c3fbf 100%); border-color:#3351dd; }
-    button.ghost { background:transparent; }
-    button:disabled { opacity:.5; cursor:not-allowed; }
-    .progress-wrap { display:flex; justify-content:space-between; align-items:center; margin:12px 0 4px; }
-    .progress { height:8px; background:#0b1324; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
-    .bar { height:100%; width:0%; background:linear-gradient(90deg, #60a5fa, #22d3ee); transition: width .25s; }
-    .confidence { display:flex; align-items:center; gap:10px; margin-top:6px; }
-    input[type="range"] { width:220px; }
-    .result { margin-top:14px; font-size:15px; }
-    .result.ok { color:#9ef7b4; }
-    .result.no { color:#ffbeb6; }
-    .footer { margin-top:22px; display:flex; gap:10px; flex-wrap:wrap; }
-    .pill { padding:6px 10px; border-radius:999px; background:rgba(96,165,250,.12); border:1px solid rgba(96,165,250,.35); font-size:13px;}
-    details { margin-top:12px; }
-    summary { cursor:pointer; color:#cfe4ff;}
-    .small { font-size:13px; color:var(--muted);}
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f4; }
+    h2 { color: #333; }
+    .section { background: #fff; padding: 20px; margin-bottom: 30px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .item { padding: 8px; margin: 5px; background: #e0e0e0; border-radius: 5px; cursor: pointer; display: inline-block; }
+    .dropzone { border: 2px dashed #aaa; padding: 10px; min-height: 40px; margin: 5px; border-radius: 5px; }
+    .sentence { margin: 10px 0; }
+    .btn { padding: 8px 16px; margin-top: 10px; background: #0078D4; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    .btn:hover { background: #005a9e; }
+    .result { margin-top: 10px; color: green; }
+    .wrong { color: red; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>语境判别测试</h1>
-      <div class="subtitle">给定词语，选择最合适的语境句子（支持单选/多选），提交后查看解析。</div>
-    </header>
 
-    <section class="panel" id="context-test">
-      <div class="toolbar">
-        <span class="chip badge" id="modeBadge">模式：—</span>
-        <span class="chip">目标词：<span class="word" id="word"></span></span>
-        <span class="chip" id="difficulty">难度：—</span>
-        <span class="chip" id="indexInfo">第 1/— 题</span>
-        <span class="muted">支持键盘：↑↓移动，空格选择，Enter提交</span>
-      </div>
+  <h1>词汇学习平台（升级版）</h1>
+  <button class="btn" onclick="startNewRound()">开始新一轮测试</button>
+  <button class="btn" onclick="showReview()">查看错题复盘</button>
 
-      <div class="progress-wrap">
-        <div>进度</div>
-        <div class="small" id="progressText">0%</div>
-      </div>
-      <div class="progress"><div class="bar" id="bar"></div></div>
+  <div class="section" id="pairingSection" class="hidden">
+    <h2>词义配对</h2>
+    <div id="pairingArea"></div>
+    <button class="btn" onclick="checkPairing()">提交配对</button>
+    <div class="result" id="pairResult"></div>
+  </div>
 
-      <div class="confidence">
-        <span class="muted">信心值</span>
-        <input id="confidence" type="range" min="0" max="100" step="5" value="50" />
-        <span class="muted" id="confValue">50%</span>
-      </div>
+  <div class="section" id="fillSection" class="hidden">
+    <h2>语境填空</h2>
+    <div id="fillArea"></div>
+    <button class="btn" onclick="checkFill()">提交填空</button>
+    <div class="result" id="fillResult"></div>
+  </div>
 
-      <div class="list" id="list"></div>
+  <div class="section" id="judgeSection" class="hidden">
+    <h2>语境判别</h2>
+    <div id="judgeArea"></div>
+    <button class="btn" onclick="checkJudge()">提交判别</button>
+    <div class="result" id="judgeResult"></div>
+  </div>
 
-      <div class="controls">
-        <button class="ghost" id="prevBtn">上一题</button>
-        <button class="primary" id="submitBtn" disabled>提交</button>
-        <button class="ghost" id="nextBtn">下一题</button>
-        <span class="muted" id="status"></span>
-      </div>
-
-      <div class="result" id="result"></div>
-
-      <details id="reviewBox" hidden>
-        <summary>错题复盘与解析</summary>
-        <div id="reviewContent" class="small"></div>
-      </details>
-
-      <div class="footer">
-        <span class="pill">正确题：<span id="okCount">0</span></span>
-        <span class="pill">错误/未满分题：<span id="errCount">0</span></span>
-        <button id="redoWrong" class="ghost">只练错题</button>
-        <button id="resetAll" class="ghost">清空进度</button>
-      </div>
-    </section>
+  <div class="section hidden" id="reviewSection">
+    <h2>错题复盘中心</h2>
+    <ul id="reviewList"></ul>
   </div>
 
   <script>
-    // ————— 数据集：可按需扩展 —————
-    const DATASET = [
+    const wordBank = [
       {
-        id: 'd1',
-        word: '热情',
-        mode: 'multi',                 // multi: 可多选；single: 单选
-        difficulty: '基础',
-        sentences: [
-          '她的演讲十分（ ），全场都被感染了。',
-          '老师对学生始终（ ），耐心指导。',
-          '会议气氛十分（ ），掌声不断。',
-          '他对公益活动非常（ ），积极参与。'
-        ],
-        answers: [1, 3],
-        explanations: {
-          0: '此处应为“热烈、富有感染力”，描述场面或气氛更贴切。',
-          1: '“热情”可指对人的态度诚恳友好、亲切周到。',
-          2: '“会议气氛”更搭配“热烈”，不宜用“热情”。',
-          3: '“对…非常热情”常见于对人或活动的态度，搭配自然。'
-        }
+        word: "abandon",
+        definition: "to give up completely",
+        examples: [
+          "He decided to abandon the project.",
+          "They abandoned the search after hours."
+        ]
       },
       {
-        id: 'd2',
-        word: '简洁',
-        mode: 'single',
-        difficulty: '进阶',
-        sentences: [
-          '这份报告过于（ ），缺乏必要数据支撑。',
-          '她的发言（ ），条理清楚、没有赘述。',
-          '这间屋子太（ ），连张像样的桌子都没有。',
-          '界面设计（ ），保留核心信息。'
-        ],
-        answers: [1],
-        explanations: {
-          0: '“简洁”并不等于“简略”，这里负面语境应为“简略”。',
-          1: '“简洁”强调表达精炼而完整，最为贴切。',
-          2: '形容条件简陋应用“简陋”，不是“简洁”。',
-          3: '也可用“简洁”，但与[1]相比略弱；若必须单选，优先[1]。'
-        }
+        word: "benevolent",
+        definition: "kind and generous",
+        examples: [
+          "She was a benevolent leader.",
+          "The benevolent man donated to charity."
+        ]
       },
       {
-        id: 'd3',
-        word: '坚持',
-        mode: 'multi',
-        difficulty: '基础',
-        sentences: [
-          '面对困难，他仍然（ ）训练，从不间断。',
-          '这座桥梁结构非常（ ），能抗强风。',
-          '她（ ）认为，沟通应当更加透明。',
-          '公司采取（ ）的态度，立场强硬。'
-        ],
-        answers: [0, 2],
-        explanations: {
-          0: '“坚持训练”搭配自然，表示持续不间断地做事。',
-          1: '描述物理强度应使用“坚固”，非“坚持”。',
-          2: '“坚持认为”是固定搭配，表示持续持有看法。',
-          3: '“坚决”态度更合适，“坚持”不直接修饰“态度”。'
-        }
+        word: "contemplate",
+        definition: "to think deeply about something",
+        examples: [
+          "She contemplated moving to another city.",
+          "He sat quietly, contemplating the meaning of life."
+        ]
       }
     ];
 
-    // ————— 状态管理 —————
-    const $ = sel => document.querySelector(sel);
-    const els = {
-      word: $('#word'), list: $('#list'), submit: $('#submitBtn'),
-      result: $('#result'), status: $('#status'), modeBadge: $('#modeBadge'),
-      difficulty: $('#difficulty'), indexInfo: $('#indexInfo'),
-      prevBtn: $('#prevBtn'), nextBtn: $('#nextBtn'), bar: $('#bar'),
-      progressText: $('#progressText'), conf: $('#confidence'), confValue: $('#confValue'),
-      okCount: $('#okCount'), errCount: $('#errCount'),
-      reviewBox: $('#reviewBox'), reviewContent: $('#reviewContent'),
-      redoWrong: $('#redoWrong'), resetAll: $('#resetAll')
-    };
+    let currentRound = [];
+    let reviewLog = JSON.parse(localStorage.getItem("reviewLog") || "[]");
 
-    let state = {
-      idx: 0,
-      selected: new Set(),
-      submitted: false,
-      answers: load('answers') || {}, // id -> {selected:[], correct:bool, confidence:number}
-      queue: [...DATASET.map((_, i) => i)] // 索引队列，支持“只练错题”
-    };
+    function startNewRound() {
+      document.getElementById("reviewSection").classList.add("hidden");
+      currentRound = getRandomWords(2);
+      generatePairing(currentRound);
+      generateFill(currentRound);
+      generateJudge(currentRound);
+    }
 
-    function save(k, v){ localStorage.setItem('ctx_'+k, JSON.stringify(v)); }
-    function load(k){ try { return JSON.parse(localStorage.getItem('ctx_'+k)); } catch{ return null; } }
+    function getRandomWords(n) {
+      const shuffled = [...wordBank].sort(() => 0.5 - Math.random());
+      return shuffled.slice(0, n);
+    }
 
-    // ————— 渲染题目 —————
-    function render() {
-      const i = state.queue[state.idx];
-      const item = DATASET[i];
-      els.word.textContent = item.word;
-      els.modeBadge.textContent = `模式：${item.mode==='multi'?'多选':'单选'}`;
-      els.difficulty.textContent = `难度：${item.difficulty}`;
-      els.indexInfo.textContent = `第 ${state.idx+1}/${state.queue.length} 题`;
-
-      const progress = Math.round((state.idx) / state.queue.length * 100);
-      els.bar.style.width = progress + '%';
-      els.progressText.textContent = progress + '%';
-
-      // 恢复选择/提交状态
-      const record = state.answers[item.id] || null;
-      state.selected = new Set(record ? record.selected : []);
-      state.submitted = !!(record && record.submitted);
-      els.conf.value = record ? (record.confidence ?? 50) : 50;
-      els.confValue.textContent = els.conf.value + '%';
-
-      // 选项列表
-      els.list.innerHTML = '';
-      item.sentences.forEach((s, idx) => {
-        const label = document.createElement('label');
-        label.className = 'item';
-        label.tabIndex = 0;
-        if (state.submitted) {
-          const isAns = item.answers.includes(idx);
-          const chosen = state.selected.has(idx);
-          label.classList.toggle('correct', isAns && chosen);
-          label.classList.toggle('incorrect', !isAns && chosen);
-        }
-        const input = document.createElement('input');
-        input.type = item.mode === 'multi' ? 'checkbox' : 'radio';
-        input.name = 'opt';
-        input.value = idx;
-        input.checked = state.selected.has(idx);
-        input.addEventListener('change', onPick);
-        label.appendChild(input);
-
-        const text = document.createElement('div');
-        text.textContent = s;
-        label.appendChild(text);
-
-        if (state.submitted) {
-          const exp = document.createElement('div');
-          exp.className = 'exp';
-          exp.innerHTML = explainLine(item, idx);
-          label.appendChild(exp);
-        }
-
-        label.addEventListener('click', (e) => {
-          // 避免双触发
-          if (e.target.tagName.toLowerCase() !== 'input') input.click();
-        });
-        label.addEventListener('keydown', (e) => {
-          if (e.key === ' ') { e.preventDefault(); input.click(); }
-        });
-
-        els.list.appendChild(label);
+    function generatePairing(words) {
+      const area = document.getElementById("pairingArea");
+      area.innerHTML = "";
+      const shuffled = [...words].sort(() => 0.5 - Math.random());
+      shuffled.forEach(w => {
+        const item = document.createElement("div");
+        item.className = "item";
+        item.id = "pair_" + w.word;
+        item.draggable = true;
+        item.ondragstart = drag;
+        item.innerText = w.word;
+        area.appendChild(item);
       });
-
-      // 控件状态
-      els.submit.disabled = state.selected.size === 0 || state.submitted;
-      els.prevBtn.disabled = state.idx === 0;
-      els.nextBtn.disabled = state.idx === state.queue.length - 1;
-
-      // 结果信息
-      if (state.submitted) {
-        const {correct, scoreText} = evaluate(item, [...state.selected]);
-        els.result.className = 'result ' + (correct ? 'ok' : 'no');
-        els.result.textContent = correct ? `✅ 正确！${scoreText}` : `❌ 未全对：${scoreText}`;
-        els.status.textContent = '已提交';
-      } else {
-        els.result.className = 'result';
-        els.result.textContent = '';
-        els.status.textContent = '';
-      }
-
-      // 复盘区域
-      updateStatsAndReview();
+      words.forEach(w => {
+        const zone = document.createElement("div");
+        zone.className = "dropzone";
+        zone.dataset.answer = w.word;
+        zone.innerText = w.definition;
+        zone.ondrop = drop;
+        zone.ondragover = allowDrop;
+        area.appendChild(zone);
+      });
+      document.getElementById("pairingSection").classList.remove("hidden");
     }
 
-    function explainLine(item, idx) {
-      const isAns = item.answers.includes(idx);
-      const mark = isAns ? '✅ 正确搭配' : '⚠️ 不推荐';
-      const tip = item.explanations[idx] || '';
-      return `<strong>${mark}</strong> — ${escapeHtml(tip)}`;
+    function generateFill(words) {
+      const area = document.getElementById("fillArea");
+      area.innerHTML = "";
+      words.forEach(w => {
+        const sentence = document.createElement("div");
+        sentence.className = "sentence";
+        sentence.innerHTML = w.examples[0].replace(w.word, `<span class="dropzone" data-answer="${w.word}" ondrop="drop(event)" ondragover="allowDrop(event)"></span>`);
+        area.appendChild(sentence);
+        const item = document.createElement("div");
+        item.className = "item";
+        item.id = "fill_" + w.word;
+        item.draggable = true;
+        item.ondragstart = drag;
+        item.innerText = w.word;
+        area.appendChild(item);
+      });
+      document.getElementById("fillSection").classList.remove("hidden");
     }
 
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    function generateJudge(words) {
+      const area = document.getElementById("judgeArea");
+      area.innerHTML = "";
+      const target = words[0];
+      const correct = target.examples[1];
+      const distractors = wordBank.filter(w => w.word !== target.word).map(w => w.examples[0]);
+      const options = [correct, ...distractors].sort(() => 0.5 - Math.random());
+      const prompt = document.createElement("p");
+      prompt.innerText = `选择最适合“${target.word}”的句子：`;
+      area.appendChild(prompt);
+      options.forEach((opt, i) => {
+        const label = document.createElement("label");
+        label.innerHTML = `<input type="radio" name="judge" value="${opt}"/> ${opt}`;
+        area.appendChild(label);
+        area.appendChild(document.createElement("br"));
+      });
+      area.dataset.answer = correct;
+      document.getElementById("judgeSection").classList.remove("hidden");
     }
 
-    function onPick(e) {
-      const i = state.queue[state.idx];
-      const item = DATASET[i];
-      const val = Number(e.target.value);
-      if (item.mode === 'single') {
-        state.selected = new Set([val]);
-      } else {
-        if (state.selected.has(val)) state.selected.delete(val);
-        else state.selected.add(val);
-      }
-      els.submit.disabled = state.selected.size === 0 || state.submitted;
+    function allowDrop(ev) { ev.preventDefault(); }
+    function drag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+    function drop(ev) {
+      ev.preventDefault();
+      const data = ev.dataTransfer.getData("text");
+      const dragged = document.getElementById(data);
+      ev.target.innerHTML = "";
+      ev.target.appendChild(dragged);
     }
 
-    function evaluate(item, selected) {
-      const ans = new Set(item.answers);
-      const sel = new Set(selected);
-      const correct = ans.size === sel.size && [...ans].every(x => sel.has(x));
-      const hit = selected.filter(x => ans.has(x)).length;
-      const miss = item.answers.length - hit;
-      const wrong = selected.filter(x => !ans.has(x)).length;
-      let scoreText = `命中${hit}/${item.answers.length}`;
-      if (miss>0) scoreText += `，漏选${miss}`;
-      if (wrong>0) scoreText += `，错选${wrong}`;
-      return {correct, scoreText};
+    function checkPairing() {
+      const zones = document.querySelectorAll("#pairingArea .dropzone");
+      let correct = 0, wrong = [];
+      zones.forEach(zone => {
+        const word = zone.children[0]?.innerText;
+        if (word === zone.dataset.answer) {
+          correct++;
+        } else {
+          wrong.push(`词义配对错误：${word || "空"} ≠ ${zone.dataset.answer}`);
+        }
+      });
+      document.getElementById("pairResult").innerText = `正确配对数：${correct}`;
+      updateReview(wrong);
     }
 
-    // ————— 提交/导航 —————
-    els.submit.addEventListener('click', () => {
-      const i = state.queue[state.idx];
-      const item = DATASET[i];
-      const selected = [...state.selected];
-      const {correct} = evaluate(item, selected);
-
-      state.answers[item.id] = {
-        selected, submitted: true, correct,
-        confidence: Number(els.conf.value)
-      };
-      save('answers', state.answers);
-      state.submitted = true;
-      render();
-    });
-
-    els.prevBtn.addEventListener('click', () => { if (state.idx>0){ state.idx--; render(); }});
-    els.nextBtn.addEventListener('click', () => { if (state.idx<state.queue.length-1){ state.idx++; render(); }});
-
-    els.conf.addEventListener('input', e => { els.confValue.textContent = e.target.value + '%'; });
-
-    // 键盘导航：↑↓移动，Enter提交
-    window.addEventListener('keydown', (e) => {
-      const key = e.key;
-      if (key === 'ArrowDown' || key === 'ArrowUp') {
-        e.preventDefault();
-        const inputs = [...document.querySelectorAll('input[name="opt"]')];
-        if (!inputs.length) return;
-        const checkedIdx = inputs.findIndex(x => x.checked);
-        let next = checkedIdx;
-        if (key === 'ArrowDown') next = Math.min(inputs.length-1, checkedIdx + 1);
-        else next = Math.max(0, checkedIdx - 1);
-        if (next < 0) next = 0;
-        inputs[next].click();
-        inputs[next].scrollIntoView({block:'nearest', behavior:'smooth'});
-      } else if (key === 'Enter') {
-        if (!els.submit.disabled) els.submit.click();
-      }
-    });
-
-    // 只练错题
-    els.redoWrong.addEventListener('click', () => {
-      const wrongIds = Object.entries(state.answers)
-        .filter(([,v]) => v.submitted && !v.correct)
-        .map(([k]) => k);
-      if (wrongIds.length === 0) {
-        alert('当前没有错题。');
-        return;
-      }
-      state.queue = DATASET
-        .map((it, i) => ({it, i}))
-        .filter(({it}) => wrongIds.includes(it.id))
-        .map(x => x.i);
-      state.idx = 0;
-      render();
-    });
-
-    // 清空进度
-    els.resetAll.addEventListener('click', () => {
-      if (!confirm('确认清空所有进度与记录？')) return;
-      localStorage.removeItem('ctx_answers');
-      state.answers = {};
-      state.queue = [...DATASET.map((_, i) => i)];
-      state.idx = 0;
-      render();
-    });
-
-    function updateStatsAndReview() {
-      const records = Object.entries(state.answers);
-      const ok = records.filter(([,v]) => v.submitted && v.correct).length;
-      const totalSubmitted = records.filter(([,v]) => v.submitted).length;
-      const err = totalSubmitted - ok;
-      els.okCount.textContent = ok;
-      els.errCount.textContent = err;
-
-      // 复盘内容
-      const wrongEntries = records.filter(([,v]) => v.submitted && !v.correct);
-      if (wrongEntries.length === 0) {
-        els.reviewBox.hidden = true;
-        els.reviewContent.innerHTML = '';
-      } else {
-        els.reviewBox.hidden = false;
-        const blocks = wrongEntries.map(([id, v]) => {
-          const item = DATASET.find(x => x.id === id);
-          const selected = new Set(v.selected);
-          const rows = item.sentences.map((s, idx) => {
-            const tag = item.answers.includes(idx) ? '应选' : '不选';
-            const picked = selected.has(idx) ? '（你选了）' : '';
-            const exp = item.explanations[idx] || '';
-            return `<li><div>${escapeHtml(s)}</div><div class="small">【${tag}${picked}】${escapeHtml(exp)}</div></li>`;
-          }).join('');
-          return `
-            <div style="margin:10px 0; padding:10px; border:1px dashed var(--border); border-radius:10px;">
-              <div><strong>目标词：</strong>${escapeHtml(item.word)} <span class="small">模式：${item.mode==='multi'?'多选':'单选'}</span></div>
-              <ol style="margin:.5em 0 .2em 1em;">${rows}</ol>
-              <div class="small">你的信心值：${v.confidence ?? 0}%</div>
-            </div>
-          `;
-        }).join('');
-        els.reviewContent.innerHTML = blocks;
-      }
+    function checkFill() {
+      const zones = document.querySelectorAll("#fillArea .dropzone");
+      let correct = 0, wrong = [];
+      zones.forEach(zone => {
+        const word = zone.children[0]?.innerText;
+        if (word === zone.dataset.answer) {
+          correct++;
+        } else {
+          wrong.push(`语境填空错误：${word || "空"} ≠ ${zone.dataset.answer}`);
+        }
+      });
+      document.getElementById("fillResult").innerText = `正确填空数：${correct}`;
+      updateReview(wrong);
     }
 
-    // 初始化
-    render();
-  </script>
-</body>
-</html>
+    function checkJudge() {
+      const selected = document.query
