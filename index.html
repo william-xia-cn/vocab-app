@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>初中语文词汇 学习与测试</title>
+<style>
+  :root {
+    --bg:#0f172a; --card:#111827; --ink:#e5e7eb; --muted:#9ca3af;
+    --accent:#22d3ee; --ok:#34d399; --bad:#fb7185; --warn:#f59e0b;
+    --chip:#1f2937; --chip-on:#334155; --line:#374151;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#0b1225,#0f172a);font-family:system-ui,-apple-system,Segoe UI,Roboto,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink)}
+  header{position:sticky;top:0;z-index:3;background:rgba(15,23,42,.7);backdrop-filter:blur(8px);border-bottom:1px solid #1f2937}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px}
+  h1{font-size:20px;margin:0}
+  .topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  select,button,input[type=range]{appearance:none;background:var(--card);border:1px solid #293241;color:var(--ink);padding:8px 10px;border-radius:8px}
+  button{cursor:pointer}
+  button.primary{background:linear-gradient(135deg,#06b6d4,#22d3ee);color:#082f49;border:0;font-weight:700}
+  button.ghost{background:transparent;border:1px solid #334155}
+  .tabs{display:flex;gap:8px;margin-top:10px}
+  .tab{padding:8px 12px;border-radius:999px;background:#0b1220;border:1px solid #1f2937;color:var(--muted);cursor:pointer}
+  .tab.active{background:linear-gradient(135deg,#0ea5e9,#22d3ee);color:#0b1220;border:0;font-weight:700}
+  main{padding:16px}
+  .grid{display:grid;gap:16px}
+  @media(min-width:900px){.grid.two{grid-template-columns:1fr 1fr}}
+  .card{background:rgba(17,24,39,.7);border:1px solid #1f2937;border-radius:14px;padding:14px}
+  .card h2{font-size:18px;margin:0 0 10px 0}
+  .muted{color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:8px 10px;border-radius:999px;background:var(--chip);border:1px solid #2b3445;cursor:pointer;user-select:none;transition:.15s}
+  .chip:hover{background:var(--chip-on)}
+  .chip.selected{outline:2px solid var(--accent)}
+  .lists{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .list{border:1px dashed #334155;border-radius:12px;padding:10px;min-height:260px}
+  .list h3{font-size:14px;margin:0 0 8px 0;color:var(--muted)}
+  .pairbag{margin-top:10px;border-top:1px solid #1f2937;padding-top:10px}
+  .pair{display:flex;align-items:center;gap:8px;background:#0b1220;border:1px solid #1f2937;border-radius:10px;padding:8px;margin:6px 0}
+  .pair .x{margin-left:auto;background:#1f2937;border:0;color:var(--muted);border-radius:6px;padding:4px 8px;cursor:pointer}
+  .meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .pill{padding:4px 8px;border-radius:999px;border:1px solid #334155;color:var(--muted)}
+  .ok{color:var(--ok)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap}
+  .hr{height:1px;background:#1f2937;margin:12px 0}
+  /* 填空样式 */
+  .sentence{background:#0b1220;border:1px solid #1f2937;border-radius:12px;padding:10px;margin:10px 0}
+  .blank{display:inline-block;min-width:56px;padding:4px 8px;margin:0 4px;border-bottom:2px solid #334155;border-radius:6px;background:#0b1220}
+  .blank[data-filled="true"]{background:#132034;border-bottom-color:#1f6aa1}
+  .bank{display:flex;flex-wrap:wrap;gap:8px}
+  .token{display:inline-block;padding:6px 10px;border-radius:999px;background:#132033;border:1px solid #1f2937;cursor:grab;user-select:none}
+  .token.dragging{opacity:.5}
+  .token.used{opacity:.6;pointer-events:none}
+  .tag{display:inline-flex;align-items:center;gap:6px;padding:3px 7px;border:1px solid #334155;border-radius:999px;color:var(--muted);font-size:12px}
+  /* 结果标注 */
+  .right{outline:2px solid rgba(52,211,153,.5)}
+  .wrong{outline:2px solid rgba(251,113,133,.5)}
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="topbar">
+        <h1>初中语文词汇 · 学习与测试</h1>
+        <span class="pill">无输入 · 拖拽 · 配对 · 部分得分</span>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+          <label class="muted">年级
+            <select id="gradeSelect">
+              <option value="all">全部</option>
+              <option value="7">七年级</option>
+              <option value="8">八年级</option>
+              <option value="9">九年级</option>
+            </select>
+          </label>
+          <label class="muted">模式
+            <select id="modeSelect">
+              <option value="practice">练习</option>
+              <option value="test">测试</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" data-tab="pair">词义配对</div>
+        <div class="tab" data-tab="cloze">语境填空</div>
+        <div class="tab" data-tab="review">复盘</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="pairSec" class="grid">
+      <div class="card">
+        <h2>词义配对（N:N）</h2>
+        <div class="meta">
+          <span class="muted">点击左侧“词语”，再点击右侧“释义”形成配对。可撤销。</span>
+          <span class="tag">题量 <b id="pairNeed">—</b></span>
+          <span class="tag">用时 <b id="pairTime">0</b>s</span>
+        </div>
+        <div class="hr"></div>
+        <div class="lists">
+          <div class="list">
+            <h3>词语</h3>
+            <div id="leftWords" class="chips"></div>
+          </div>
+          <div class="list">
+            <h3>释义（含干扰）</h3>
+            <div id="rightDefs" class="chips"></div>
+          </div>
+        </div>
+        <div class="pairbag">
+          <div class="meta">
+            <strong>已配对</strong>
+            <span class="muted">点击“×”可撤销</span>
+          </div>
+          <div id="pairs"></div>
+        </div>
+        <div class="hr"></div>
+        <div class="btnrow">
+          <button class="ghost" id="pairNew">换一组</button>
+          <button class="primary" id="pairSubmit">提交</button>
+          <button class="ghost" id="pairSkip">我不会</button>
+          <label class="muted">信心
+            <input id="pairConf" type="range" min="1" max="5" value="3" />
+          </label>
+        </div>
+        <div id="pairResult" class="muted" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h2>小贴士</h2>
+        <ul>
+          <li>干扰项设计相近义或常见误解，乱点会扣分；不会可跳过。</li>
+          <li>部分得分：配对对几对算几分；错误配对适度扣分。</li>
+          <li>“信心”影响加减分和复习优先级。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="clozeSec" class="grid" style="display:none">
+      <div class="card">
+        <h2>语境填空（词块拖放）</h2>
+        <div class="meta">
+          <span class="muted">将下方词块拖入（或点击填入）句中空格。</span>
+          <span class="tag">题量 <b id="clozeNeed">—</b></span>
+          <span class="tag">用时 <b id="clozeTime">0</b>s</span>
+        </div>
+        <div class="hr"></div>
+        <div id="sentences"></div>
+        <div class="hr"></div>
+        <div>
+          <strong>词块池</strong>
+          <div id="bank" class="bank"></div>
+        </div>
+        <div class="hr"></div>
+        <div class="btnrow">
+          <button class="ghost" id="clozeNew">换一组</button>
+          <button class="primary" id="clozeSubmit">提交</button>
+          <button class="ghost" id="clozeSkip">我不会</button>
+          <label class="muted">信心
+            <input id="clozeConf" type="range" min="1" max="5" value="3" />
+          </label>
+        </div>
+        <div id="clozeResult" class="muted" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h2>技巧</h2>
+        <ul>
+          <li>关注语域与搭配：如“热烈”多修饰“气氛/掌声”。</li>
+          <li>同义词辨析组常成题：坚持/坚决/坚固；简洁/简约/简陋。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="reviewSec" style="display:none">
+      <div class="card">
+        <h2>错题复盘</h2>
+        <div id="reviewEmpty" class="muted">暂无记录。做几题再来看看。</div>
+        <div id="reviewList"></div>
+      </div>
+    </section>
+  </main>
+
+<script>
+/* ===== 数据区：可扩充 ===== */
+const WORD_BANK = [
+  // 七年级
+  {g:"7", w:"朴素", d:"朴实简单，不华丽。", why:"常与‘生活/语言/衣着’搭配。"},
+  {g:"7", w:"恬静", d:"安静平和，恬淡宁静。", why:"多形容环境或心境。"},
+  {g:"7", w:"含蓄", d:"含而不露，表达不直白。", why:"与‘直白’对举。"},
+  {g:"7", w:"夸张", d:"故意扩大或缩小事物特征以增强表达效果。", why:"修辞手法之一。"},
+  {g:"7", w:"比喻", d:"用相似事物打比方来说明描写。", why:"常见喻体与本体对应。"},
+  {g:"7", w:"拟人", d:"赋予事物人的动作或情感。", why:"使描写更生动。"},
+  {g:"7", w:"排比", d:"结构相似、内容相关的词句并列。", why:"增强气势与节奏。"},
+  // 八年级
+  {g:"8", w:"讥讽", d:"用嘲笑的方式进行批评。", why:"语气带有贬义。"},
+  {g:"8", w:"渲染", d:"通过描写景物气氛烘托情感。", why:"与‘铺垫/烘托’相关。"},
+  {g:"8", w:"伏笔", d:"对将来情节发展的预先暗示。", why:"叙事结构手法。"},
+  {g:"8", w:"沉郁", d:"情绪低沉、郁结。", why:"多指情感色彩或文风。"},
+  {g:"8", w:"矫揉造作", d:"过分做作，不自然。", why:"常批评文风或举止。"},
+  {g:"8", w:"洋洋洒洒", d:"文章或讲话气势充沛、篇幅较长。", why:"正面为主，亦避冗长。"},
+  {g:"8", w:"苍劲", d:"苍老而刚劲，常形容书法、树木等。", why:"注意搭配对象。"},
+  {g:"8", w:"雕琢", d:"雕刻打磨，比喻修饰斟酌文字。", why:"与‘自然天成’对举。"},
+  // 九年级
+  {g:"9", w:"对比", d:"把两种事物放在一起比较以突出特点。", why:"构思与表达常用。"},
+  {g:"9", w:"象征", d:"用具体事物表现抽象概念。", why:"形而上的意蕴。"},
+  {g:"9", w:"简洁", d:"简明扼要，不繁琐。", why:"语言风格偏功能性。"},
+  {g:"9", w:"简约", d:"简单而不失品味（多用于设计风格）。", why:"注意与‘简洁/简陋’区分。"},
+  {g:"9", w:"简陋", d:"简单粗糙，条件差。", why:"常形容环境设施。"},
+  {g:"9", w:"热情", d:"态度热诚、友好。", why:"与‘待人’搭配常见。"},
+  {g:"9", w:"热烈", d:"气氛热闹，情绪强烈。", why:"‘热烈的掌声/讨论’。"},
+  {g:"9", w:"热心", d:"热衷、乐于助人。", why:"‘对公益/帮助他人’。"},
+  {g:"9", w:"坚持", d:"不放弃，持续去做。", why:"与‘信念/目标/锻炼’搭配。"},
+  {g:"9", w:"坚决", d:"态度或立场坚定，不犹豫。", why:"常修饰‘反对/执行/态度’。"},
+  {g:"9", w:"坚固", d:"结实牢固。", why:"常形容‘建筑/桥梁’。"},
+];
+
+const DISTRACTOR_DEFS = [
+  "对事物加以铺陈以增强气氛。",
+  "对过去的事情进行追忆与回想。",
+  "表达直截了当、毫不隐晦。",
+  "语言或文章缺乏重点，拖沓冗长。",
+  "结构疏松、不够严密。",
+  "用夸大的方式引人注意（含贬）。",
+];
+
+const CLOZE_SETS = [
+  // 热情/热烈/热心
+  {
+    group: ["热情","热烈","热心"],
+    items: [
+      { s:"她对新同事很（ ）。", a:"热情", why:"多指待人态度友好。"},
+      { s:"会场气氛十分（ ）。", a:"热烈", why:"多修饰气氛/掌声/讨论。"},
+      { s:"他对公益事业很（ ）。", a:"热心", why:"多指乐于助人/公益。"},
+    ]
+  },
+  // 坚持/坚决/坚固
+  {
+    group: ["坚持","坚决","坚固"],
+    items: [
+      { s:"只要你（ ）下去，就会看到进步。", a:"坚持", why:"表示持续不放弃。"},
+      { s:"他态度很（ ），不同意就不会改变。", a:"坚决", why:"态度立场坚决。"},
+      { s:"这座桥梁十分（ ）。", a:"坚固", why:"形容物体结实牢固。"},
+    ]
+  },
+  // 简洁/简约/简陋
+  {
+    group: ["简洁","简约","简陋"],
+    items: [
+      { s:"他的语言很（ ），没有废话。", a:"简洁", why:"语言风格简明扼要。"},
+      { s:"这种室内设计风格很（ ）。", a:"简约", why:"设计风格简约。"},
+      { s:"这间教室比较（ ），设施不全。", a:"简陋", why:"条件差。"},
+    ]
+  },
+];
+
+/* ===== 工具 ===== */
+const $ = sel => document.querySelector(sel);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;}
+function sample(arr,k){return shuffle(arr.slice()).slice(0,Math.min(k,arr.length));}
+function choice(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function now(){return Math.floor(Date.now()/1000);}
+
+/* ===== 状态 ===== */
+const state = {
+  tab:"pair",
+  grade:"all",
+  mode:"practice", // or test
+  pair:{
+    left:[], right:[], key:{}, pairs:[], start:0, need:0
+  },
+  cloze:{
+    sets:[], bank:[], fill:{}, start:0, need:0
+  },
+  review:[] // {type, time, detail, score}
+};
+
+/* ===== 事件：Tab/筛选 ===== */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const tab = t.dataset.tab;
+    state.tab = tab;
+    $('#pairSec').style.display = tab==='pair' ? '' : 'none';
+    $('#clozeSec').style.display = tab==='cloze' ? '' : 'none';
+    $('#reviewSec').style.display = tab==='review' ? '' : 'none';
+    if(tab==='pair') startPairRound();
+    if(tab==='cloze') startClozeRound();
+    if(tab==='review') renderReview();
+  });
+});
+$('#gradeSelect').addEventListener('change',e=>{
+  state.grade = e.target.value;
+  if(state.tab==='pair') startPairRound();
+  if(state.tab==='cloze') startClozeRound();
+});
+$('#modeSelect').addEventListener('change',e=>{
+  state.mode = e.target.value;
+});
+
+/* ===== 词义配对 ===== */
+function poolByGrade(){
+  return state.grade==='all' ? WORD_BANK.slice() : WORD_BANK.filter(x=>x.g===state.grade);
+}
+
+function startPairRound(){
+  const pool = poolByGrade();
+  const n = Math.min(6, pool.length);
+  const left = sample(pool, n);
+  const key = {};
+  left.forEach(it=>key[it.w]=it.d);
+  // 右侧释义 = 正确释义 + 干扰若干
+  const rights = left.map(it=>it.d);
+  const distract = sample(DISTRACTOR_DEFS, Math.min(4, DISTRACTOR_DEFS.length));
+  const right = shuffle(rights.concat(distract));
+  state.pair = { left, right, key, pairs:[], start:now(), need:n };
+  $('#pairNeed').textContent = `${state.pair.pairs.length}/${state.pair.need}`;
+  $('#pairTime').textContent = '0';
+  $('#pairResult').textContent = '';
+  renderPairLists();
+  tickPairTimer();
+}
+let pairTimer;
+function tickPairTimer(){
+  clearInterval(pairTimer);
+  pairTimer = setInterval(()=>{
+    $('#pairTime').textContent = String(now() - state.pair.start);
+  }, 1000);
+}
+function renderPairLists(){
+  const L = $('#leftWords'); L.innerHTML='';
+  state.pair.left.forEach(w=>{
+    const btn = document.createElement('div');
+    btn.className='chip';
+    btn.textContent = w.w;
+    btn.dataset.w = w.w;
+    btn.addEventListener('click', onLeftClick);
+    // 禁用已配对
+    if(state.pair.pairs.some(p=>p.w===w.w)) btn.classList.add('muted'), btn.style.pointerEvents='none';
+    L.appendChild(btn);
+  });
+  const R = $('#rightDefs'); R.innerHTML='';
+  state.pair.right.forEach(d=>{
+    const btn = document.createElement('div');
+    btn.className='chip';
+    btn.textContent = d;
+    btn.dataset.d = d;
+    btn.addEventListener('click', onRightClick);
+    if(state.pair.pairs.some(p=>p.d===d)) btn.classList.add('muted'), btn.style.pointerEvents='none';
+    R.appendChild(btn);
+  });
+  renderPairs();
+}
+let leftArmed = null;
+function onLeftClick(e){
+  document.querySelectorAll('#leftWords .chip').forEach(c=>c.classList.remove('selected'));
+  const btn = e.currentTarget;
+  leftArmed = btn.dataset.w;
+  btn.classList.add('selected');
+}
+function onRightClick(e){
+  const d = e.currentTarget.dataset.d;
+  if(!leftArmed) return;
+  // 建立配对
+  if(state.pair.pairs.some(p=>p.w===leftArmed || p.d===d)) return;
+  state.pair.pairs.push({w:leftArmed, d});
+  leftArmed = null;
+  document.querySelectorAll('#leftWords .chip').forEach(c=>c.classList.remove('selected'));
+  $('#pairNeed').textContent = `${state.pair.pairs.length}/${state.pair.need}`;
+  renderPairLists();
+}
+
+function renderPairs(){
+  const box = $('#pairs'); box.innerHTML='';
+  state.pair.pairs.forEach((p,i)=>{
+    const row = document.createElement('div');
+    row.className='pair';
+    row.innerHTML = `<span>${p.w}</span><span class="muted">—</span><span>${p.d}</span><button class="x">×</button>`;
+    row.querySelector('.x').addEventListener('click',()=>{
+      state.pair.pairs.splice(i,1);
+      $('#pairNeed').textContent = `${state.pair.pairs.length}/${state.pair.need}`;
+      renderPairLists();
+    });
+    box.appendChild(row);
+  });
+}
+
+$('#pairNew').addEventListener('click', startPairRound);
+$('#pairSkip').addEventListener('click', ()=>{
+  finalizePair({skipped:true});
+});
+$('#pairSubmit').addEventListener('click', ()=>{
+  finalizePair({skipped:false});
+});
+
+function finalizePair({skipped}){
+  clearInterval(pairTimer);
+  const t = now() - state.pair.start;
+  const need = state.pair.need;
+  const conf = Number($('#pairConf').value);
+  let correct = 0, wrong = 0;
+  const details = [];
+  const key = state.pair.key;
+  state.pair.pairs.forEach(p=>{
+    const ok = key[p.w] === p.d;
+    if(ok) correct++; else wrong++;
+    details.push({w:p.w, d:p.d, ok, should:key[p.w]});
+  });
+  // 评分：正确 + 部分分 - 错误罚；信心系数
+  const base = correct / need;
+  const penalty = Math.min(wrong * 0.12, 0.5);
+  const confK = 1 + (conf-3)*0.06;
+  const score = Math.max(0, Math.min(1, base - penalty)) * confK;
+  const pct = Math.round(score*100);
+  const msg = skipped ? `已跳过。本轮将纳入复习。` :
+    `正确 ${correct}/${need}，错误 ${wrong}，用时 ${t}s，得分约 ${pct}。`;
+  $('#pairResult').innerHTML = msg;
+
+  // 标注对错
+  markPairRightWrong(details);
+
+  // 写入复盘
+  state.review.unshift({
+    type:"配对", time:new Date().toLocaleString(), score:pct,
+    detail:details
+  });
+  trimReview();
+}
+
+function markPairRightWrong(details){
+  // 给右侧释义标颜色，已选的对/错
+  document.querySelectorAll('#rightDefs .chip').forEach(ch=>{
+    ch.classList.remove('right','wrong');
+    const d = ch.dataset.d;
+    const hit = details.find(x=>x.d===d);
+    if(hit){ ch.classList.add(hit.ok?'right':'wrong'); }
+  });
+  // 已配对区标注
+  document.querySelectorAll('#pairs .pair').forEach((row,i)=>{
+    row.classList.remove('right','wrong');
+    const r = details[i];
+    if(!r) return;
+    row.classList.add(r.ok?'right':'wrong');
+  });
+}
+
+/* ===== 语境填空（拖放/点击） ===== */
+function startClozeRound(){
+  const setA = choice(CLOZE_SETS);
+  const setB = choice(CLOZE_SETS.filter(s=>s!==setA));
+  const sets = [setA, setB];
+  const bank = shuffle(sets.flatMap(s=>s.group).concat(sample(["热爱","热潮","坚硬","简练"],4)));
+  state.cloze = { sets, bank, fill:{}, start:now(), need: sets.reduce((a,s)=>a+s.items.length,0) };
+  $('#clozeNeed').textContent = `0/${state.cloze.need}`;
+  $('#clozeTime').textContent = '0';
+  $('#clozeResult').textContent = '';
+  renderCloze();
+  tickClozeTimer();
+}
+let clozeTimer;
+function tickClozeTimer(){
+  clearInterval(clozeTimer);
+  clozeTimer = setInterval(()=>{
+    $('#clozeTime').textContent = String(now() - state.cloze.start);
+  }, 1000);
+}
+function renderCloze(){
+  const box = $('#sentences'); box.innerHTML='';
+  let idx = 0;
+  state.cloze.sets.forEach((set,si)=>{
+    set.items.forEach((it,ji)=>{
+      const id = `b_${si}_${ji}`;
+      const s = document.createElement('div');
+      s.className='sentence';
+      s.innerHTML = `<div class="muted">近义组：${set.group.join(" / ")}</div><div style="margin-top:6px"></div>`;
+      const line = document.createElement('div');
+      const parts = it.s.split('（ ）');
+      const blank = document.createElement('span');
+      blank.className='blank';
+      blank.dataset.id = id;
+      blank.dataset.filled = "false";
+      blank.setAttribute('tabindex','0');
+      blank.addEventListener('click', ()=>{
+        // 点击填空：从bank取第一个未用token
+        const candidate = document.querySelector('#bank .token:not(.used)');
+        if(candidate) placeToken(candidate.textContent, id, candidate);
+      });
+      // DnD
+      blank.addEventListener('dragover', e=> e.preventDefault());
+      blank.addEventListener('drop', e=>{
+        e.preventDefault();
+        const txt = e.dataTransfer.getData('text/plain');
+        const tokenEl = Array.from(document.querySelectorAll('#bank .token')).find(x=>x.textContent===txt && !x.classList.contains('used'));
+        if(tokenEl) placeToken(txt, id, tokenEl);
+      });
+      line.append(parts[0], blank, parts[1]||'');
+      s.children[1].appendChild(line);
+      box.appendChild(s);
+      idx++;
+    });
+  });
+  // 词块池
+  const bank = $('#bank'); bank.innerHTML='';
+  state.cloze.bank.forEach(w=>{
+    const t = document.createElement('span');
+    t.className='token';
+    t.textContent = w;
+    t.draggable = true;
+    t.addEventListener('dragstart', e=>{
+      t.classList.add('dragging');
+      e.dataTransfer.setData('text/plain', w);
+    });
+    t.addEventListener('dragend', ()=> t.classList.remove('dragging'));
+    t.addEventListener('click', ()=>{
+      // 点击：填入第一个空
+      const firstBlank = Array.from(document.querySelectorAll('.blank')).find(b=>b.dataset.filled==="false");
+      if(firstBlank) placeToken(w, firstBlank.dataset.id, t);
+    });
+    bank.appendChild(t);
+  });
+  updateClozeProgress();
+}
+
+function placeToken(word, blankId, tokenEl){
+  // 如果该空已有内容，先释放
+  const prev = state.cloze.fill[blankId];
+  if(prev){
+    // 归还
+    const ret = Array.from(document.querySelectorAll('#bank .token')).find(x=>x.textContent===prev && x.classList.contains('used'));
+    if(ret) ret.classList.remove('used');
+  }
+  state.cloze.fill[blankId] = word;
+  const blank = document.querySelector(`.blank[data-id="${blankId}"]`);
+  blank.textContent = word;
+  blank.dataset.filled = "true";
+  tokenEl.classList.add('used');
+  updateClozeProgress();
+}
+
+function updateClozeProgress(){
+  const filled = Object.keys(state.cloze.fill).length;
+  $('#clozeNeed').textContent = `${filled}/${state.cloze.need}`;
+}
+
+$('#clozeNew').addEventListener('click', startClozeRound);
+$('#clozeSkip').addEventListener('click', ()=>{
+  finalizeCloze({skipped:true});
+});
+$('#clozeSubmit').addEventListener('click', ()=>{
+  finalizeCloze({skipped:false});
+});
+
+function finalizeCloze({skipped}){
+  clearInterval(clozeTimer);
+  const t = now() - state.cloze.start;
+  const conf = Number($('#clozeConf').value);
+  let correct = 0, wrong = 0, total = 0;
+  const details = [];
+  state.cloze.sets.forEach((set,si)=>{
+    set.items.forEach((it,ji)=>{
+      const id = `b_${si}_${ji}`;
+      const ans = it.a;
+      const fill = state.cloze.fill[id];
+      const ok = fill===ans;
+      total++;
+      ok ? correct++ : wrong++;
+      details.push({s:it.s, fill:fill||"", ans, ok, why:it.why});
+      // 标注对错
+      const blank = document.querySelector(`.blank[data-id="${id}"]`);
+      if(blank){ blank.classList.remove('right','wrong'); blank.classList.add(ok?'right':'wrong'); }
+    });
+  });
+  const base = correct/total;
+  const unfilled = total - Object.keys(state.cloze.fill).length;
+  const penalty = Math.min(wrong*0.1 + unfilled*0.05, 0.5);
+  const confK = 1 + (conf-3)*0.06;
+  const score = Math.max(0, Math.min(1, base - penalty)) * confK;
+  const pct = Math.round(score*100);
+  const msg = skipped ? `已跳过。本组纳入复习。` :
+    `正确 ${correct}/${total}，错误 ${wrong}，未填 ${total-correct-wrong+wrong - correct <0?0:unfilled}，用时 ${t}s，得分约 ${pct}。`;
+  $('#clozeResult').textContent = msg;
+
+  // 写入复盘
+  state.review.unshift({
+    type:"填空", time:new Date().toLocaleString(), score:pct,
+    detail:details
+  });
+  trimReview();
+}
+
+/* ===== 复盘 ===== */
+function trimReview(){
+  if(state.review.length>50) state.review.length = 50;
+  renderReview();
+}
+function renderReview(){
+  const list = $('#reviewList');
+  if(!state.review.length){
+    $('#reviewEmpty').style.display='';
+    list.innerHTML='';
+    return;
+  }
+  $('#reviewEmpty').style.display='none';
+  list.innerHTML='';
+  state.review.forEach((r,idx)=>{
+    const card = document.createElement('div');
+    card.className='card';
+    const head = document.createElement('div');
+    head.className='meta';
+    head.innerHTML = `<strong>${r.type}</strong><span class="muted">${r.time}</span><span class="pill">得分 ${r.score}</span>`;
+    const body = document.createElement('div');
+    body.style.marginTop='8px';
+    if(r.type==="配对"){
+      r.detail.forEach(d=>{
+        const row = document.createElement('div');
+        row.className='pair ' + (d.ok?'right':'wrong');
+        row.innerHTML = `<span>${d.w}</span><span class="muted">—</span><span>${d.d}</span><span class="${d.ok?'ok':'bad'}" style="margin-left:auto">${d.ok?'✔':'✘'}</span>` + (!d.ok?`<div class="muted" style="width:100%">应配：${d.should}</div>`:'');
+        body.appendChild(row);
+      });
+    }else{
+      r.detail.forEach(d=>{
+        const s = document.createElement('div');
+        s.className='sentence ' + (d.ok?'right':'wrong');
+        s.innerHTML = `<div>${d.s.replace('（ ）',`<b>${d.fill||'—'}</b>`)}</div><div class="muted">答案：${d.ans}｜提示：${d.why}</div>`;
+        body.appendChild(s);
+      });
+    }
+    card.append(head, body);
+    list.appendChild(card);
+  });
+}
+
+/* ===== 启动 ===== */
+startPairRound();
+startClozeRound();
+</script>
+</body>
+</html>
